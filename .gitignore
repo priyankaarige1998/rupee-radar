@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+
+# Environment and local data
+.env
+.env.local
+data/
+*.log
+
+# Editors and OS
+.vscode/
+.DS_Store
+Thumbs.db
