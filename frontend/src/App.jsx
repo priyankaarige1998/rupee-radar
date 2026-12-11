@@ -1,5 +1,25 @@
 import { useEffect, useState } from 'react'
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+
+function apiUrl(path) {
+  return `${API_BASE_URL}${path}`
+}
+
+async function readApiResponse(response) {
+  const contentType = response.headers.get('content-type') || ''
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Backend returned a non-JSON response (HTTP ${response.status}). Check VITE_API_BASE_URL in Vercel and redeploy.`)
+  }
+
+  const body = await response.json()
+  if (!response.ok) {
+    const detail = body.detail
+    throw new Error(typeof detail === 'object' ? detail?.message || 'The API request failed.' : detail || 'The API request failed.')
+  }
+  return body
+}
+
 function formatAmount(amount) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount)
 }
@@ -145,8 +165,8 @@ function App() {
   const maxMonthlyAmount = Math.max(1, ...analytics.months.map((month) => Math.max(month.income, month.expenses)))
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((response) => response.json())
+    fetch(apiUrl('/api/health'))
+      .then(readApiResponse)
       .then(setHealth)
       .catch(() => setHealth({ status: 'unavailable' }))
   }, [])
@@ -167,20 +187,17 @@ function App() {
     formData.append('file', file)
 
     try {
-      const response = await fetch('/api/uploads', { method: 'POST', body: formData })
-      const body = await response.json()
-      if (!response.ok) {
-        throw new Error(body.detail?.message || 'The statement could not be processed.')
-      }
+      const response = await fetch(apiUrl('/api/uploads'), { method: 'POST', body: formData })
+      const body = await readApiResponse(response)
 
       setUpload(body)
-      const result = await fetch(`/api/uploads/${body.upload_id}/transactions`).then((item) => item.json())
+      const result = await fetch(apiUrl(`/api/uploads/${body.upload_id}/transactions`)).then(readApiResponse)
       setTransactions(result.transactions || [])
       setWarnings(result.warnings || [])
 
-      const recurringResult = await fetch(`/api/uploads/${body.upload_id}/recurring`).then((item) => item.json())
+      const recurringResult = await fetch(apiUrl(`/api/uploads/${body.upload_id}/recurring`)).then(readApiResponse)
       setRecurring(recurringResult.recurring_payments || [])
-      const summaryResult = await fetch(`/api/uploads/${body.upload_id}/summary`).then((item) => item.json())
+      const summaryResult = await fetch(apiUrl(`/api/uploads/${body.upload_id}/summary`)).then(readApiResponse)
       setSummary(summaryResult)
       setActiveTab('insights')
     } catch (uploadError) {
@@ -192,7 +209,8 @@ function App() {
 
   async function handleDelete() {
     if (!upload) return
-    await fetch(`/api/uploads/${upload.upload_id}`, { method: 'DELETE' })
+    const response = await fetch(apiUrl(`/api/uploads/${upload.upload_id}`), { method: 'DELETE' })
+    if (!response.ok) await readApiResponse(response)
     setUpload(null)
     setTransactions([])
     setWarnings([])

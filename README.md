@@ -49,7 +49,6 @@ RupeeRadar/
 ```
 
 ## Supported MVP Formats
-
 Phase 1 is planned to support:
 
 - CSV
@@ -119,6 +118,10 @@ Open:
 ```text
 http://localhost:5173
 ```
+
+### Deploying the frontend on Vercel
+
+When the frontend and backend are deployed separately, set `VITE_API_BASE_URL` in the Vercel project to the backend's public origin, for example `https://your-backend.up.railway.app` (no trailing slash), then redeploy. Set Railway's `CORS_ORIGINS` to a JSON list containing the exact Vercel site origin. Leave `VITE_API_BASE_URL` blank for local development, where Vite proxies `/api` to `http://127.0.0.1:8000`.
 
 ## Development Principles
 
