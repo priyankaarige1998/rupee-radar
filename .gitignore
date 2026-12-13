@@ -17,6 +17,8 @@ dist/
 .env.local
 data/
 *.log
+.env.*
+!.env.example
 
 # Editors and OS
 .vscode/
